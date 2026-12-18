@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { analyzeRules } from '../server/engine.js';
 import { mergeGrokFindings } from '../server/grok.js';
-import { analysisMetrics, buildProjectBrief, prioritizedQuestions } from '../client/analysis-insights.js';
-import { buildAnalysisReport } from '../client/analysis-report.js';
-import { createAnalysisPdf } from '../client/analysis-pdf.js';
+import { analysisMetrics, buildProjectBrief, prioritizedQuestions } from '../client/reports/analysis-insights.js';
+import { buildAnalysisReport } from '../client/reports/analysis-report.js';
+import { createAnalysisPdf } from '../client/reports/analysis-pdf.js';
 
 const redesign = readFileSync(new URL('./fixtures/website-redesign.txt', import.meta.url), 'utf8');
 // Extracted directly from the original two-page Northstar Studio PDF.
@@ -204,4 +204,10 @@ test('HTML and PDF exports accept the structured brief and classification data',
   expect(html).toContain('Not measured for this request');
   const buffer = await new Promise(resolve => createAnalysisPdf(report).getBuffer(resolve));
   expect(Buffer.from(buffer).subarray(0, 5).toString()).toBe('%PDF-');
+});
+
+test('Northstar classifications survive Windows and Unix line endings', () => {
+  const summary = source => analyzeRules(source).map(f => [f.id, f.classification]);
+  const unix = northstar.replace(/\r\n/g, '\n');
+  expect(summary(unix.replaceAll('\n', '\r\n'))).toEqual(summary(unix));
 });
